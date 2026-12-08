@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YUBIBO（ゆびぼー）ルール＆カード</title>
+<style>
+:root{
+  --bg:#fffaf0; --ink:#2b2b2b; --muted:#6b6b6b; --line:#eadfca; --accent:#e8553d; --panel:#ffffff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:16px 16px 64px}
+header{text-align:center;padding:28px 0 8px}
+header h1{margin:0;font-size:clamp(34px,8vw,56px);letter-spacing:.08em;font-weight:900}
+header h1 span{display:inline-block}
+.sub{color:var(--muted);margin:4px 0 0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 0;padding:0;list-style:none}
+.badges li{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700}
+section{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;margin:20px 0}
+h2{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:10px;height:24px;border-radius:5px;background:var(--accent);display:inline-block}
+h3{margin:18px 0 6px;font-size:17px}
+.players{display:flex;flex-wrap:wrap;gap:8px}
+.players button{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:22px;font-weight:900;cursor:pointer;font-family:inherit}
+.players button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-2px);box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stat{background:#fff7e3;border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.stat small{color:var(--muted)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.slot{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:6px 10px}
+.slot .sw{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.15)}
+.slot label{font-size:13px;font-weight:700;flex:1;white-space:nowrap}
+.slot select{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;background:#fff}
+.note{font-size:13px;color:var(--muted)}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
+.card{--bg:#ccc;position:relative;aspect-ratio:5/7.4;border-radius:12px;background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px 8px;box-shadow:0 3px 0 rgba(0,0,0,.18),inset 0 0 0 2px rgba(255,255,255,.18);font-weight:900}
+.card .en{font-size:11px;letter-spacing:.1em}
+.card .ja{font-size:12px}
+.card svg{width:78%;height:auto;flex:1;min-height:0}
+.card .own{position:absolute;top:-6px;right:-6px;background:#2b2b2b;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;border:2px solid #fff}
+.card .fn{font-size:10px;background:rgba(255,255,255,.9);color:#333;border-radius:6px;padding:0 6px;font-weight:700;margin-bottom:2px}
+.rulebox{border-left:6px solid var(--accent);background:#fff7e3;border-radius:0 12px 12px 0;padding:10px 14px;margin:8px 0}
+.rulebox.off{display:none}
+.rulebox.mode-on{box-shadow:0 0 0 3px rgba(232,85,61,.25)}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:8px 8px 8px 48px;margin:6px 0}
+ol.steps li::before{content:counter(s);position:absolute;left:4px;top:8px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;display:grid;place-items:center}
+.sim{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:18px;align-items:start}
+@media(max-width:600px){.sim{grid-template-columns:1fr}}
+.stage{display:grid;place-items:center;min-height:240px;border-radius:16px;background:repeating-linear-gradient(45deg,#fff7e3,#fff7e3 10px,#fff2d3 10px,#fff2d3 20px);padding:12px}
+.stage .card{width:150px}
+.stage .empty{color:var(--muted);font-weight:700;text-align:center}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{font-family:inherit;font-weight:900;font-size:15px;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn.sec{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.ng{background:#555}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.instr{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:92px}
+.instr strong{color:var(--accent)}
+.sticks{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.stick{width:10px;height:34px;border-radius:5px;background:#eadfca}
+.stick.on{background:linear-gradient(#d9a566,#b9803f)}
+.status{font-weight:900;font-size:18px;margin-top:6px}
+.status.win{color:#2f9e44}.status.lose{color:#d6336c}
+.goal{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.goal input[type=range]{accent-color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>YUBIBO <span>ゆびぼー</span></h1>
+  <p class="sub">指先でつなぐ、みんなで支える協力型バランスゲーム</p>
+  <ul class="badges">
+    <li>👥 2〜8人</li><li>⏱ 5〜10分</li><li>🎂 6歳以上</li><li>🤝 協力型</li>
+  </ul>
+</header>
+
+<section id="setup">
+  <h2>人数を選ぶ</h2>
+  <div class="players" id="playerButtons" role="group" aria-label="プレイ人数"></div>
+  <div class="summary" id="summary"></div>
+
+  <h3>担当色の割り当て</h3>
+  <p class="note" id="slotNote"></p>
+  <div class="slots" id="slots"></div>
+</section>
+
+<section id="deckSec">
+  <h2>山札（ハンドカード）</h2>
+  <p class="note" id="deckNote"></p>
+  <div class="deck" id="deck"></div>
+</section>
+
+<section id="rules">
+  <h2>あそびかた</h2>
+  <ol class="steps">
+    <li><b>準備</b>：輪になって座り、スティックを手の届く場所へ。各自「スティックを支える片手」を決め（ゲーム中はその手の指だけ使う）、空いている手で山札をめくります。</li>
+    <li><b>スティックをつなぐ</b>：めくったカードの「色」と「指」に従い、該当する2人の指先でスティックの両端を挟んで支えます。すでに支えているスティックが落ちないよう、声をかけ合って体勢を調整！</li>
+    <li><b>手番交代</b>：時計回りに次の人へ。同じ手順をくり返します。</li>
+    <li><b>勝敗</b>：目標本数をすべてつなげば<b>全員の勝利</b>！ 途中で1本でも落としたら<b>ゲームオーバー</b>。</li>
+  </ol>
+
+  <h3>色の意味</h3>
+  <p>色は特殊効果ではなく、<b>「誰と棒をつなぐかを示す担当カラー」</b>です。めくったカードの色と自分の担当色を見比べて、つなぐ相手と指を決めます。</p>
+
+  <div class="rulebox" id="ruleMulti">
+    <b>3〜8人プレイ時の判定</b>
+    <ul>
+      <li><b>自分と違う色</b>が出たら：その色の担当者とつなぐ。<u>相手</u>が「カードの指」、<u>自分</u>は「好きな指」。</li>
+      <li><b>自分と同じ色</b>が出たら：自分以外の好きな1人を指名。<u>自分</u>が「カードの指」、<u>指名した相手</u>は「好きな指」。</li>
+    </ul>
+  </div>
+  <div class="rulebox" id="ruleTwo">
+    <b>2人プレイ時の判定（1人2色担当）</b>
+    <ul>
+      <li><b>相手の担当2色のどちらか</b>が出たら：相手が「カードの指」、自分は「好きな指」。</li>
+      <li><b>自分の担当2色のどちらか</b>が出たら：自分が「カードの指」、相手は「好きな指」。</li>
+    </ul>
+  </div>
+
+  <h3>チャレンジルール（上級者向け）</h3>
+  <p>通常のスティックつなぎに慣れたら、つないだスティック同士の隙間や上に<b>スポンジボール（最大6個）</b>を乗せて支えます。落とさず全部乗せ切ればパーフェクトクリア！<br><span class="note">※ボールは全6色ですが、色によるルールの違いはありません。</span></p>
+
+  <h3>内容物</h3>
+  <p>木製スティック 20本 ／ プレイヤーカード 8色×1枚 ／ ハンドカード 40枚（8色×指5本）／ スポンジボール 6個</p>
+</section>
+
+<section id="simSec">
+  <h2>めくってみよう（練習シミュレーター）</h2>
+  <div class="goal">
+    <label for="goal">目標本数：<b id="goalVal"></b>本</label>
+    <input type="range" id="goal" min="1" max="20" value="10">
+    <span class="note">最大20本</span>
+  </div>
+  <div class="sim">
+    <div class="stage" id="stage"></div>
+    <div>
+      <div class="instr" id="instr"></div>
+      <div class="btns">
+        <button class="btn" id="drawBtn">カードをめくる</button>
+        <button class="btn" id="okBtn">つなげた！</button>
+        <button class="btn ng" id="ngBtn">落とした…</button>
+        <button class="btn sec" id="resetBtn">リセット</button>
+      </div>
+      <div class="sticks" id="sticks"></div>
+      <div class="status" id="status"></div>
+      <p class="note">※ 山札がなくなったら捨て札を混ぜ直して山札に戻します（このシミュレーター独自の扱いです）。</p>
+    </div>
+  </div>
+</section>
+
+<footer>YUBIBO ルール＆仕様ページ</footer>
+</div>
+
+<script>
+const COLORS=[
+  {en:'YELLOW',ja:'きいろ',c:'#F2B431'},
+  {en:'ORANGE',ja:'オレンジ',c:'#D9672B'},
+  {en:'RED',ja:'あか',c:'#D92E2E'},
+  {en:'PINK',ja:'ピンク',c:'#E8399B'},
+  {en:'GREEN',ja:'みどり',c:'#3C9A3F'},
+  {en:'LIGHT BLUE',ja:'みずいろ',c:'#3FA3DE'},
+  {en:'BLUE',ja:'あお',c:'#1F4FB5'},
+  {en:'PURPLE',ja:'むらさき',c:'#9255B8'}
+];
+const FINGERS=['親指','人差し指','中指','薬指','小指'];
+// 指ごとの位置(0:親指 1:人差し指 2:中指 3:薬指 4:小指)
+const FRECT=[null,[34,26,60],[54,12,74],[74,22,64],[94,42,44]];
+
+let N=4, goal=10;
+let slots=[0,1,2,3,4,5,6,7]; // 先頭から順に担当色
+let G; // ゲーム状態
+
+const $=id=>document.getElementById(id);
+const active=()=>N===2?4:N;
+const slotOwner=i=>N===2?Math.floor(i/2):i;
+const colorOwner=c=>slotOwner(slots.indexOf(c));
+
+function handSVG(f,color){
+  let fingers='';
+  for(let i=1;i<=4;i++){
+    const [x,y,h]=FRECT[i];
+    fingers+=`<rect x="${x}" y="${y}" width="18" height="${h}" rx="9" fill="#fff"/>`;
+  }
+  const thumbT='translate(30,106) rotate(-38)';
+  const thumb=`<rect x="-9" y="-48" width="18" height="60" rx="9" fill="#fff" transform="${thumbT}"/>`;
+  let hi='';
+  if(f===0){
+    hi=`<rect x="-9" y="-48" width="18" height="60" rx="9" fill="${color}" fill-opacity=".5" transform="${thumbT}"/>`;
+  }else{
+    const [x,y,h]=FRECT[f];
+    hi=`<rect x="${x}" y="${y}" width="18" height="${h}" rx="9" fill="${color}" fill-opacity=".5"/>`;
+  }
+  const palm=`<rect x="30" y="62" width="84" height="66" rx="30" fill="#fff"/>`;
+  const knuckle=`<path d="M30 112 Q30 128 52 128" fill="none" stroke="${color}" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round"/>`;
+  // 親指は掌の上に重ねて見せる
+  return `<svg viewBox="-12 0 136 140" aria-hidden="true">${fingers}${palm}${thumb}${f===0?'':''}${hi}${knuckle}</svg>`;
+}
+
+function cardHTML(c,f,showOwner){
+  const col=COLORS[c];
+  const own=showOwner?`<span class="own">P${colorOwner(c)+1}</span>`:'';
+  return `<div class="card" style="--bg:${col.c}" title="${col.ja}の${FINGERS[f]}">
+    ${own}<span class="en">${col.en}</span>${handSVG(f,col.c)}
+    <span class="fn">${FINGERS[f]}</span><span class="ja">${col.ja}</span></div>`;
+}
+
+function renderPlayers(){
+  $('playerButtons').innerHTML=[2,3,4,5,6,7,8].map(n=>
+    `<button type="button" aria-pressed="${n===N}" data-n="${n}">${n}</button>`).join('');
+  $('playerButtons').querySelectorAll('button').forEach(b=>b.onclick=()=>{N=+b.dataset.n;resetGame();renderAll();});
+}
+
+function renderSummary(){
+  const k=active();
+  $('summary').innerHTML=`
+    <div class="stat"><small>プレイ人数</small><b>${N}人</b></div>
+    <div class="stat"><small>使う色</small><b>${k}色</b></div>
+    <div class="stat"><small>山札の枚数</small><b>${k*5}枚</b><small>${k}色 × 指5本</small></div>
+    <div class="stat"><small>スティック</small><b>最大20本</b><small>目標に合わせて用意</small></div>`;
+}
+
+function renderSlots(){
+  const k=active();
+  $('slotNote').textContent=N===2
+    ?'2人プレイでは1人2色ずつ（合計4色）を担当します。'
+    :'各自が好きな色を1色ずつ選びます。使わない色は箱にしまいます。';
+  let h='';
+  for(let i=0;i<k;i++){
+    const p=slotOwner(i)+1;
+    const label=N===2?`P${p}の色${i%2+1}`:`P${p}`;
+    h+=`<div class="slot"><span class="sw" style="background:${COLORS[slots[i]].c}"></span><label>${label}</label>
+      <select data-i="${i}">${COLORS.map((c,ci)=>`<option value="${ci}" ${ci===slots[i]?'selected':''}>${c.ja}</option>`).join('')}</select></div>`;
+  }
+  $('slots').innerHTML=h;
+  $('slots').querySelectorAll('select').forEach(s=>s.onchange=()=>{
+    const i=+s.dataset.i, nc=+s.value, j=slots.indexOf(nc);
+    [slots[i],slots[j]]=[slots[j],slots[i]];
+    resetGame();renderAll();
+  });
+}
+
+function renderDeck(){
+  const k=active();
+  $('deckNote').textContent=`選んだ${k}色のハンドカード（${k}色 × 指5本 ＝ ${k*5}枚）をシャッフルして山札にします。右上のバッジは担当プレイヤーです。`;
+  let h='';
+  for(let i=0;i<k;i++) for(let f=0;f<5;f++) h+=cardHTML(slots[i],f,true);
+  $('deck').innerHTML=h;
+}
+
+function renderRules(){
+  $('ruleTwo').classList.toggle('off',N!==2);
+  $('ruleMulti').classList.toggle('off',N===2);
+}
+
+/* ---------- シミュレーター ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildDeck(){const d=[];for(let i=0;i<active();i++)for(let f=0;f<5;f++)d.push({c:slots[i],f});return shuffle(d);}
+function resetGame(){G={deck:buildDeck(),discard:[],turn:0,done:0,card:null,over:false,win:false};}
+
+function resolve(card,cur){
+  const f=FINGERS[card.f], P=x=>`<strong>P${x+1}</strong>`;
+  const owner=colorOwner(card.c);
+  if(N===2){
+    const other=1-cur;
+    return owner===cur
+      ?`${P(cur)}が「<strong>${f}</strong>」、相手の${P(other)}は<b>好きな指</b>で、スティックをつなぎます。`
+      :`${P(other)}が「<strong>${f}</strong>」、${P(cur)}は<b>好きな指</b>で、スティックをつなぎます。`;
+  }
+  if(owner!==cur)
+    return `${P(cur)}は${P(owner)}とつなぎます。${P(owner)}が「<strong>${f}</strong>」、${P(cur)}は<b>好きな指</b>。`;
+  return `自分の色！ ${P(cur)}は<b>自分以外の好きな1人を指名</b>。${P(cur)}が「<strong>${f}</strong>」、指名した相手は<b>好きな指</b>。`;
+}
+
+function renderSim(){
+  $('goalVal').textContent=goal;
+  const cur=G.turn%N;
+  $('stage').innerHTML=G.card?cardHTML(G.card.c,G.card.f,false):`<div class="empty">山札 ${G.deck.length}枚<br>「カードをめくる」を押してね</div>`;
+  let msg;
+  if(G.over) msg=G.win?'🎉 全員の勝利です！':'ゲームオーバー。もう一度挑戦しよう！';
+  else if(G.card) msg=`<b>P${cur+1}の手番</b><br>${resolve(G.card,cur)}`;
+  else msg=`<b>P${cur+1}の手番</b>です。山札から1枚めくりましょう。`;
+  $('instr').innerHTML=msg;
+  $('drawBtn').disabled=G.over||!!G.card;
+  $('okBtn').disabled=G.over||!G.card;
+  $('ngBtn').disabled=G.over||false;
+  $('sticks').innerHTML=Array.from({length:goal},(_,i)=>`<div class="stick ${i<G.done?'on':''}"></div>`).join('');
+  const st=$('status');
+  st.className='status'+(G.over?(G.win?' win':' lose'):'');
+  st.textContent=G.over?(G.win?`クリア！ ${goal}本つなぎました`:`${G.done}本でストップ`):`つないだ本数：${G.done} / ${goal}`;
+}
+
+$('drawBtn').onclick=()=>{
+  if(!G.deck.length){G.deck=shuffle(G.discard);G.discard=[];}
+  G.card=G.deck.pop();renderSim();
+};
+$('okBtn').onclick=()=>{
+  G.discard.push(G.card);G.card=null;G.done++;G.turn++;
+  if(G.done>=goal){G.over=true;G.win=true;}
+  renderSim();
+};
+$('ngBtn').onclick=()=>{G.over=true;G.win=false;renderSim();};
+$('resetBtn').onclick=()=>{resetGame();renderSim();};
+$('goal').oninput=e=>{goal=+e.target.value;resetGame();renderSim();};
+
+function renderAll(){renderPlayers();renderSummary();renderSlots();renderDeck();renderRules();renderSim();}
+resetGame();renderAll();
+</script>
+</body>
+</html>
