@@ -35,6 +35,12 @@ h3{margin:18px 0 6px;font-size:17px}
 .slot label{font-size:13px;font-weight:700;flex:1;white-space:nowrap}
 .slot select{font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;background:#fff}
 .note{font-size:13px;color:var(--muted)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}
+.nm{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:4px 10px}
+.nm span{font-weight:900;color:var(--accent);width:1.2em;text-align:center}
+.nm input{flex:1;min-width:0;border:0;outline:0;font-family:inherit;font-size:15px;padding:4px 0;background:transparent}
+.nm:focus-within{border-color:var(--accent)}
+.card .own{max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
 .card{--bg:#ccc;position:relative;aspect-ratio:5/7.4;border-radius:12px;background:var(--bg);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px 8px;box-shadow:0 3px 0 rgba(0,0,0,.18),inset 0 0 0 2px rgba(255,255,255,.18);font-weight:900}
 .card .en{font-size:11px;letter-spacing:.1em}
@@ -74,10 +80,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
 <div class="wrap">
 <header>
   <h1>YUBIBO <span>ゆびぼー</span></h1>
-  <h3>電通総研テクノロジー忘年会</h3>
+  <h2>電通総研テクノロジー忘年会</h2>
   <p class="sub">指先でつなぐ、みんなで支える協力型バランスゲーム</p>
   <ul class="badges">
-    <li>👥 2〜8人</li><li>⏱ 5〜10分</li><li>🤝 協力型ゲーム</li>
+    <li>👥 2〜8人</li><li>⏱ 5〜10分</li><li>🤝 協力型</li>
   </ul>
 </header>
 
@@ -85,6 +91,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
   <h2>人数を選ぶ</h2>
   <div class="players" id="playerButtons" role="group" aria-label="プレイ人数"></div>
   <div class="summary" id="summary"></div>
+
+  <h3>プレイヤー名（任意）</h3>
+  <p class="note">名前を入力すると、カードやシミュレーターに反映されます。未入力なら P1〜P8 のままです。「リセット」ボタンで元に戻ります。</p>
+  <div class="names" id="names"></div>
 
   <h3>担当色の割り当て</h3>
   <p class="note" id="slotNote"></p>
@@ -150,7 +160,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
       </div>
       <div class="sticks" id="sticks"></div>
       <div class="status" id="status"></div>
-      <p class="note">※ 山札がなくなったら捨て札を混ぜ直して山札に戻します（村田製作所独自ルール？）。</p>
+      <p class="note">※ 山札がなくなったら捨て札を混ぜ直して山札に戻します</p>
     </div>
   </div>
 </section>
@@ -174,6 +184,9 @@ const FINGERS=['親指','人差し指','中指','薬指','小指'];
 const FRECT=[null,[34,26,60],[54,12,74],[74,22,64],[94,42,44]];
 
 let N=4, goal=10;
+let names=Array(8).fill('');          // 未入力なら P1〜P8
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const pn=i=>names[i].trim()||`P${i+1}`;
 let slots=[0,1,2,3,4,5,6,7]; // 先頭から順に担当色
 let G; // ゲーム状態
 
@@ -205,7 +218,7 @@ function handSVG(f,color){
 
 function cardHTML(c,f,showOwner){
   const col=COLORS[c];
-  const own=showOwner?`<span class="own">P${colorOwner(c)+1}</span>`:'';
+  const own=showOwner?`<span class="own">${esc(pn(colorOwner(c)))}</span>`:'';
   return `<div class="card" style="--bg:${col.c}" title="${col.ja}の${FINGERS[f]}">
     ${own}<span class="en">${col.en}</span>${handSVG(f,col.c)}
     <span class="fn">${FINGERS[f]}</span><span class="ja">${col.ja}</span></div>`;
@@ -234,7 +247,7 @@ function renderSlots(){
   let h='';
   for(let i=0;i<k;i++){
     const p=slotOwner(i)+1;
-    const label=N===2?`P${p}の色${i%2+1}`:`P${p}`;
+    const label=N===2?`${esc(pn(p-1))}の色${i%2+1}`:esc(pn(p-1));
     h+=`<div class="slot"><span class="sw" style="background:${COLORS[slots[i]].c}"></span><label>${label}</label>
       <select data-i="${i}">${COLORS.map((c,ci)=>`<option value="${ci}" ${ci===slots[i]?'selected':''}>${c.ja}</option>`).join('')}</select></div>`;
   }
@@ -265,7 +278,7 @@ function buildDeck(){const d=[];for(let i=0;i<active();i++)for(let f=0;f<5;f++)d
 function resetGame(){G={deck:buildDeck(),discard:[],turn:0,done:0,card:null,over:false,win:false};}
 
 function resolve(card,cur){
-  const f=FINGERS[card.f], P=x=>`<strong>P${x+1}</strong>`;
+  const f=FINGERS[card.f], P=x=>`<strong>${esc(pn(x))}</strong>`;
   const owner=colorOwner(card.c);
   if(N===2){
     const other=1-cur;
@@ -284,8 +297,8 @@ function renderSim(){
   $('stage').innerHTML=G.card?cardHTML(G.card.c,G.card.f,false):`<div class="empty">山札 ${G.deck.length}枚<br>「カードをめくる」を押してね</div>`;
   let msg;
   if(G.over) msg=G.win?'🎉 全員の勝利です！':'ゲームオーバー。もう一度挑戦しよう！';
-  else if(G.card) msg=`<b>P${cur+1}の手番</b><br>${resolve(G.card,cur)}`;
-  else msg=`<b>P${cur+1}の手番</b>です。山札から1枚めくりましょう。`;
+  else if(G.card) msg=`<b>${esc(pn(cur))}の手番</b><br>${resolve(G.card,cur)}`;
+  else msg=`<b>${esc(pn(cur))}の手番</b>です。山札から1枚めくりましょう。`;
   $('instr').innerHTML=msg;
   $('drawBtn').disabled=G.over||!!G.card;
   $('okBtn').disabled=G.over||!G.card;
@@ -306,10 +319,19 @@ $('okBtn').onclick=()=>{
   renderSim();
 };
 $('ngBtn').onclick=()=>{G.over=true;G.win=false;renderSim();};
-$('resetBtn').onclick=()=>{resetGame();renderSim();};
+$('resetBtn').onclick=()=>{names=Array(8).fill('');resetGame();renderAll();};  // 名前もP1〜P8に戻す
 $('goal').oninput=e=>{goal=+e.target.value;resetGame();renderSim();};
 
-function renderAll(){renderPlayers();renderSummary();renderSlots();renderDeck();renderRules();renderSim();}
+function renderNames(){
+  $('names').innerHTML=Array.from({length:N},(_,i)=>
+    `<label class="nm"><span>${i+1}</span><input type="text" maxlength="12" data-i="${i}" placeholder="P${i+1}" value="${esc(names[i])}" aria-label="プレイヤー${i+1}の名前"></label>`).join('');
+  $('names').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{
+    names[+inp.dataset.i]=inp.value;
+    renderSlots();renderDeck();renderSim();   // 入力中の欄は再描画しない
+  });
+}
+
+function renderAll(){renderPlayers();renderSummary();renderNames();renderSlots();renderDeck();renderRules();renderSim();}
 resetGame();renderAll();
 </script>
 </body>
