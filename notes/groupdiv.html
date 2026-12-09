@@ -1,0 +1,742 @@
+
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランダムグループ分け</title>
+<style>
+:root{
+  --bg:#f4f6fb;--card:#fff;--text:#1f2433;--sub:#6b7285;--line:#e1e5ef;
+  --primary:#3b6df0;--primary-d:#2c55c7;--danger:#d64550;--ok:#1f9d63;--warn:#d98a00;
+  --shadow:0 2px 10px rgba(30,40,80,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14171f;--card:#1e222d;--text:#e8ebf3;--sub:#9aa2b8;--line:#323848;--shadow:0 2px 10px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.hd{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hd h1{font-size:18px;margin:0;flex:1 1 auto}
+.status{font-size:13px;color:var(--sub)}
+.status b{color:var(--text)}
+main{max-width:960px;margin:0 auto;padding:16px 16px 60px;display:grid;gap:16px}
+section{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+section h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.step{background:var(--primary);color:#fff;font-size:12px;border-radius:99px;padding:1px 10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:7px 14px}
+button:hover:not(:disabled){border-color:var(--primary)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+button.primary:hover:not(:disabled){background:var(--primary-d)}
+button.danger{color:var(--danger)}
+button.small{padding:3px 10px;font-size:13px}
+textarea,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--primary);outline-offset:-1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.hint{font-size:12.5px;color:var(--sub)}
+.members{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.members li{display:flex;gap:6px;align-items:center}
+.members li .no{font-size:12px;color:var(--sub);width:24px;text-align:right;flex:none}
+.members input{padding:5px 8px}
+.members button{padding:3px 9px;flex:none}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper input{width:70px;text-align:center}
+.field{margin:12px 0}
+.field>label.t{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.radios{display:grid;gap:4px}
+.radios label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.sizes label{display:flex;align-items:center;gap:6px;font-size:13px}
+.sizes input{width:70px;padding:5px 8px}
+.indicator{border-radius:10px;padding:10px 14px;font-size:14px;border:1px solid var(--line);margin-top:12px}
+.indicator.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.indicator.under{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.indicator.over,.indicator.bad{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.gcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.gcard h3{margin:0;padding:8px 12px;font-size:15px;color:#fff;display:flex;justify-content:space-between}
+.gcard ul{margin:0;padding:8px 12px 10px 30px}
+.gcard li{padding:1px 0}
+.empty{color:var(--sub);text-align:center;padding:22px 0}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.hist li.cur{border-color:var(--primary)}
+.hist .info{flex:1 1 220px;font-size:14px}
+.hist .info small{display:block;color:var(--sub)}
+dialog{border:none;border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--text);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:50;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <h1>🎲 ランダムグループ分け</h1>
+    <div class="status" id="status"></div>
+    <button id="shareBtn" class="small" type="button">共有URLをコピー</button>
+    <button id="resetBtn" class="small danger" type="button">リセット</button>
+  </div>
+</header>
+
+<main>
+  <section id="s1">
+    <h2><span class="step">STEP 1</span>データセット作成</h2>
+    <textarea id="bulk" placeholder="氏名を改行・カンマ・読点で区切って入力&#10;例）山田 太郎&#10;佐藤 花子, 鈴木 一郎"></textarea>
+    <div class="row">
+      <button id="addBtn" class="primary" type="button">リストに追加</button>
+      <label><input type="checkbox" id="dedupe"> 重複する氏名を除外する</label>
+      <span class="hint">Ctrl/⌘ + Enter でも追加できます</span>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <b id="memberCount">登録済みメンバー</b>
+      <span>
+        <button id="clearMembers" class="small danger" type="button">全員削除</button>
+      </span>
+    </div>
+    <ul class="members" id="members"></ul>
+    <div class="row">
+      <button id="confirmBtn" class="primary" type="button">データセットを確定</button>
+      <span class="hint" id="confirmHint"></span>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2><span class="step">STEP 2</span>グループ条件設定</h2>
+    <div id="config"></div>
+  </section>
+
+  <section id="resultSection">
+    <h2><span class="step">STEP 3</span>結果</h2>
+    <div id="result"></div>
+  </section>
+
+  <section>
+    <h2>履歴 <span class="hint" id="histCount"></span></h2>
+    <div id="history"></div>
+  </section>
+</main>
+
+<dialog id="resetDlg">
+  <h3>リセットしますか？</h3>
+  <p style="margin:0 0 10px">データセットと現在の結果を初期化します。この操作は元に戻せません。</p>
+  <label><input type="checkbox" id="resetHist" checked> 履歴も削除する</label>
+  <div class="row" style="justify-content:flex-end;margin-top:16px">
+    <button id="resetCancel" type="button">キャンセル</button>
+    <button id="resetOk" class="primary danger" type="button" style="background:var(--danger);border-color:var(--danger);color:#fff">リセットする</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- 基本ユーティリティ ---------- */
+const KEY = 'randomGroupSystem.v1';
+const MAX_HISTORY = 50, MAX_GROUPS = 20;
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})){
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()){
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(c));
+  }
+  return e;
+}
+
+let toastTimer;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', {class:'toast', role:'status'}, msg);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 3200);
+}
+
+const pad = n => String(n).padStart(2, '0');
+function localISO(d){
+  const off = -d.getTimezoneOffset(), s = off >= 0 ? '+' : '-', o = Math.abs(off);
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' +
+    pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + s + pad(Math.floor(o/60)) + ':' + pad(o%60);
+}
+function fmtDate(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return iso || '';
+  return d.getFullYear() + '/' + pad(d.getMonth()+1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+/* ---------- 状態 ---------- */
+function defaultState(){
+  return {
+    dataset: {id:null, members:[], confirmed:false, updatedAt:null},
+    groupConfig: {groupCount:2, mode:'auto', uniformSize:3, groupSizes:[], leftover:'unassigned'},
+    dedupe: true,
+    currentResult: null,
+    history: []
+  };
+}
+function loadState(){
+  const d = defaultState();
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return d;
+    const s = JSON.parse(raw);
+    return {
+      dataset: Object.assign(d.dataset, s.dataset || {}),
+      groupConfig: Object.assign(d.groupConfig, s.groupConfig || {}),
+      dedupe: s.dedupe !== false,
+      currentResult: s.currentResult || null,
+      history: Array.isArray(s.history) ? s.history : []
+    };
+  }catch(e){ return d; }
+}
+let state = loadState();
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast('ブラウザの保存領域に書き込めませんでした'); }
+}
+
+/* ---------- 乱数・シャッフル ---------- */
+function randInt(n){
+  if (!(window.crypto && crypto.getRandomValues)) return Math.floor(Math.random() * n);
+  const lim = Math.floor(0x100000000 / n) * n, b = new Uint32Array(1);
+  let x;
+  do { crypto.getRandomValues(b); x = b[0]; } while (x >= lim);
+  return x % n;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ---------- 人数計画 ---------- */
+function autoSizes(N, G){
+  const base = Math.floor(N / G), rem = N % G;
+  return Array.from({length:G}, (_, i) => i < rem ? base + 1 : base);
+}
+function ensureSizes(){
+  const c = state.groupConfig, N = state.dataset.members.length;
+  const def = Math.max(1, Math.floor(N / c.groupCount) || 1);
+  while (c.groupSizes.length < c.groupCount) c.groupSizes.push(def);
+  c.groupSizes.length = c.groupCount;
+}
+function plan(){
+  const c = state.groupConfig, N = state.dataset.members.length, G = c.groupCount;
+  let base;
+  if (c.mode === 'auto') base = autoSizes(N, G);
+  else if (c.mode === 'uniform') base = Array(G).fill(c.uniformSize);
+  else base = c.groupSizes.slice(0, G);
+  const total = sum(base);
+  const final = base.slice();
+  let left = N - total, status;
+  if (N === 0) status = 'empty';
+  else if (c.mode === 'auto' && G > N) status = 'tooMany';
+  else if (left < 0) status = 'over';
+  else if (left > 0) status = 'under';
+  else status = 'ok';
+  if (status === 'under' && c.leftover === 'distribute'){
+    let r = left, i = 0;
+    while (r > 0){ final[i % G]++; r--; i++; }
+    left = 0;
+  }
+  return {N, G, base, total, final, left, status};
+}
+
+/* ---------- STEP1: データセット ---------- */
+function parseNames(text){
+  return text.split(/[\n\r,、，\t]+/).map(s => s.trim()).filter(Boolean);
+}
+function touchDataset(){
+  state.dataset.confirmed = false;
+  state.dataset.updatedAt = localISO(new Date());
+}
+function addFromText(){
+  const ta = $('#bulk');
+  const names = parseNames(ta.value);
+  if (!names.length){ toast('氏名が入力されていません'); return; }
+  const ms = state.dataset.members;
+  let dup = 0;
+  for (const n of names){
+    if (state.dedupe && ms.includes(n)){ dup++; continue; }
+    ms.push(n);
+  }
+  ta.value = '';
+  touchDataset(); save(); renderAll();
+  const added = names.length - dup;
+  toast(added + '名を追加しました' + (dup ? '（重複 ' + dup + '名を除外）' : ''));
+}
+function confirmDataset(){
+  const ms = state.dataset.members;
+  const cleaned = ms.map(s => s.trim()).filter(Boolean);
+  let removed = 0, out = cleaned;
+  if (state.dedupe){
+    out = [...new Set(cleaned)];
+    removed = cleaned.length - out.length;
+  }
+  if (!out.length){ toast('メンバーを1名以上登録してください'); return; }
+  state.dataset.members = out;
+  const d = new Date();
+  if (!state.dataset.id) state.dataset.id = 'ds_' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  state.dataset.confirmed = true;
+  state.dataset.updatedAt = localISO(d);
+  save(); renderAll();
+  let msg = 'データセットを確定しました（' + out.length + '名）';
+  if (removed) msg += '／重複 ' + removed + '名を除外';
+  else if (!state.dedupe && new Set(out).size !== out.length) msg += '／同名のメンバーが含まれています';
+  toast(msg);
+}
+
+function renderMembers(){
+  const ms = state.dataset.members, ul = $('#members');
+  ul.replaceChildren();
+  ms.forEach((name, i) => {
+    ul.append(h('li', {},
+      h('span', {class:'no'}, i + 1),
+      h('input', {type:'text', value:name, 'aria-label':(i+1) + '人目の氏名', onchange:e => {
+        const v = e.target.value.trim();
+        if (!v) ms.splice(i, 1); else ms[i] = v;
+        touchDataset(); save(); renderAll();
+      }}),
+      h('button', {type:'button', class:'danger small', 'aria-label':'削除', onclick:() => {
+        ms.splice(i, 1); touchDataset(); save(); renderAll();
+      }}, '✕')
+    ));
+  });
+  if (!ms.length) ul.append(h('li', {class:'empty', style:'grid-column:1/-1'}, 'まだ誰も登録されていません'));
+  const dupCount = ms.length - new Set(ms).size;
+  $('#memberCount').textContent = '登録済みメンバー（' + ms.length + '名）';
+  $('#confirmHint').textContent = !ms.length ? '' :
+    (state.dataset.confirmed ? '確定済みです。' : '内容を変更したら再度確定してください。') +
+    (dupCount ? ' ※ 同名が ' + dupCount + '件あります。' : '');
+  $('#confirmBtn').disabled = !ms.length;
+  $('#clearMembers').disabled = !ms.length;
+}
+
+/* ---------- STEP2: グループ条件 ---------- */
+function setGroupCount(v){
+  const c = state.groupConfig;
+  c.groupCount = clamp(Math.round(v) || 1, 1, MAX_GROUPS);
+  ensureSizes(); save(); renderConfig();
+}
+function renderConfig(){
+  const box = $('#config'), c = state.groupConfig, ds = state.dataset;
+  ensureSizes();
+  box.replaceChildren();
+
+  if (!ds.confirmed){
+    box.append(h('div', {class:'indicator bad'}, 'STEP 1 でデータセットを確定すると、条件を設定して実行できます。'));
+  }
+
+  box.append(h('div', {class:'field'},
+    h('label', {class:'t'}, 'グループ数'),
+    h('span', {class:'stepper'},
+      h('button', {type:'button', 'aria-label':'減らす', onclick:() => setGroupCount(c.groupCount - 1)}, '−'),
+      h('input', {type:'number', min:1, max:MAX_GROUPS, value:c.groupCount, inputmode:'numeric', onchange:e => setGroupCount(+e.target.value)}),
+      h('button', {type:'button', 'aria-label':'増やす', onclick:() => setGroupCount(c.groupCount + 1)}, '＋'),
+      h('span', {class:'hint'}, '（1〜' + MAX_GROUPS + '）')
+    )
+  ));
+
+  const modes = [
+    ['auto', '人数を均等に自動配分（余りは先頭のグループから1人ずつ）'],
+    ['uniform', '全グループ同じ人数を指定'],
+    ['custom', 'グループごとに人数を個別指定']
+  ];
+  box.append(h('div', {class:'field'},
+    h('label', {class:'t'}, '人数の指定方法'),
+    h('div', {class:'radios'}, modes.map(([v, label]) =>
+      h('label', {}, h('input', {type:'radio', name:'mode', value:v, checked:c.mode === v, onchange:() => {
+        c.mode = v;
+        if (v === 'custom') c.groupSizes = autoSizes(Math.max(ds.members.length, c.groupCount), c.groupCount);
+        save(); renderConfig();
+      }}), label)
+    ))
+  ));
+
+  if (c.mode === 'uniform'){
+    box.append(h('div', {class:'field'},
+      h('label', {class:'t'}, '1グループあたりの人数'),
+      h('input', {type:'number', min:1, max:999, value:c.uniformSize, style:'width:100px', inputmode:'numeric', oninput:e => {
+        c.uniformSize = clamp(parseInt(e.target.value, 10) || 1, 1, 999);
+        save(); updateIndicator();
+      }})
+    ));
+  }
+  if (c.mode === 'custom'){
+    box.append(h('div', {class:'field'},
+      h('label', {class:'t'}, 'グループごとの人数'),
+      h('div', {class:'sizes'}, c.groupSizes.map((n, i) =>
+        h('label', {}, 'グループ ' + (i + 1),
+          h('input', {type:'number', min:1, max:999, value:n, inputmode:'numeric', oninput:e => {
+            c.groupSizes[i] = clamp(parseInt(e.target.value, 10) || 1, 1, 999);
+            save(); updateIndicator();
+          }}))
+      ))
+    ));
+  }
+  if (c.mode !== 'auto'){
+    box.append(h('div', {class:'field'},
+      h('label', {class:'t'}, '指定合計が総人数より少ない場合の余りメンバー'),
+      h('div', {class:'radios'},
+        h('label', {}, h('input', {type:'radio', name:'left', checked:c.leftover === 'unassigned', onchange:() => { c.leftover = 'unassigned'; save(); updateIndicator(); }}), '未割当として別枠に表示する'),
+        h('label', {}, h('input', {type:'radio', name:'left', checked:c.leftover === 'distribute', onchange:() => { c.leftover = 'distribute'; save(); updateIndicator(); }}), '先頭のグループから1人ずつ追加して全員を割り当てる')
+      )
+    ));
+  }
+
+  box.append(h('div', {id:'indicator', class:'indicator'}));
+  box.append(h('div', {class:'row'},
+    h('button', {id:'runBtn', class:'primary', type:'button', onclick:runDraw}, 'ランダムにグループ分け')
+  ));
+  updateIndicator();
+}
+function updateIndicator(){
+  const ind = $('#indicator'), run = $('#runBtn');
+  if (!ind) return;
+  const p = plan(), ds = state.dataset;
+  let cls = 'ok', msg = '';
+  const head = '総人数 ' + p.N + '名 ／ 指定人数の合計 ' + p.total + '名';
+  switch (p.status){
+    case 'empty': cls = 'bad'; msg = 'メンバーが登録されていません。'; break;
+    case 'tooMany': cls = 'over'; msg = 'グループ数（' + p.G + '）が総人数（' + p.N + '名）より多いため実行できません。グループ数を減らしてください。'; break;
+    case 'over': cls = 'over'; msg = head + '：指定合計が総人数を ' + (-p.left) + '名 超えています。人数かグループ数を調整してください。'; break;
+    case 'under': cls = 'under'; msg = head + '：' + p.left + '名が余ります（' + (state.groupConfig.leftover === 'distribute' ? '追加配分' : '未割当') + '）。'; break;
+    default:
+      msg = head + (state.groupConfig.leftover === 'distribute' && state.groupConfig.mode !== 'auto' && p.total !== sum(p.base) ? '' : '：ちょうど一致しています。') +
+        ' 内訳：' + p.final.join(' / ');
+  }
+  if (p.status === 'under' && state.groupConfig.leftover === 'distribute') msg += ' 内訳：' + p.final.join(' / ');
+  ind.className = 'indicator ' + cls;
+  ind.textContent = msg;
+  const ok = (p.status === 'ok' || p.status === 'under') && ds.confirmed;
+  run.disabled = !ok;
+  run.textContent = state.currentResult ? '同じ条件で再抽選' : 'ランダムにグループ分け';
+}
+
+/* ---------- 実行 ---------- */
+function runDraw(){
+  const p = plan(), ds = state.dataset, c = state.groupConfig;
+  if (!ds.confirmed || !(p.status === 'ok' || p.status === 'under')) return;
+  const sh = shuffle(ds.members);
+  let pos = 0;
+  const groups = p.final.map((n, i) => {
+    const g = {name:'グループ ' + (i + 1), members:sh.slice(pos, pos + n)};
+    pos += n;
+    return g;
+  });
+  const entry = {
+    id: 'hist_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    executedAt: localISO(new Date()),
+    memberCount: ds.members.length,
+    groupSizes: p.final.slice(),
+    groups,
+    unassigned: sh.slice(pos),
+    config: JSON.parse(JSON.stringify(c))
+  };
+  state.currentResult = entry;
+  state.history.unshift(entry);
+  if (state.history.length > MAX_HISTORY) state.history.length = MAX_HISTORY;
+  save(); renderResult(); renderHistory(); updateIndicator();
+  $('#resultSection').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---------- STEP3: 結果 ---------- */
+function groupColor(i){ return 'hsl(' + ((i * 47 + 215) % 360) + ',55%,45%)'; }
+function renderResult(){
+  const box = $('#result'), r = state.currentResult;
+  box.replaceChildren();
+  if (!r){
+    box.append(h('div', {class:'empty'}, 'まだグループ分けを実行していません。'));
+    return;
+  }
+  box.append(h('div', {class:'row', style:'margin-top:0'},
+    h('span', {class:'hint'}, fmtDate(r.executedAt) + ' 実行 ／ ' + r.memberCount + '名 ／ ' + r.groups.length + 'グループ'),
+    h('span', {style:'flex:1'}),
+    h('button', {type:'button', class:'primary', disabled:!(state.dataset.confirmed && (plan().status === 'ok' || plan().status === 'under')), onclick:runDraw}, '再抽選'),
+    h('button', {type:'button', onclick:exportImage}, '画像として保存')
+  ));
+  const wrap = h('div', {class:'groups'});
+  r.groups.forEach((g, i) => wrap.append(card(g.name, g.members, groupColor(i))));
+  if (r.unassigned && r.unassigned.length) wrap.append(card('未割当', r.unassigned, '#7b8194'));
+  box.append(wrap);
+}
+function card(name, members, color){
+  return h('div', {class:'gcard'},
+    h('h3', {style:'background:' + color}, h('span', {}, name), h('span', {}, members.length + '名')),
+    h('ol', {style:'margin:0;padding:8px 12px 10px 34px'}, members.map(m => h('li', {}, m)))
+  );
+}
+
+/* ---------- 履歴 ---------- */
+function renderHistory(){
+  const box = $('#history'), hs = state.history;
+  box.replaceChildren();
+  $('#histCount').textContent = hs.length ? '（' + hs.length + '件 / 最大' + MAX_HISTORY + '件）' : '';
+  if (!hs.length){ box.append(h('div', {class:'empty'}, '履歴はまだありません。')); return; }
+  const ul = h('ul', {class:'hist'});
+  hs.forEach(e => {
+    const cur = state.currentResult && state.currentResult.id === e.id;
+    ul.append(h('li', {class:cur ? 'cur' : ''},
+      h('div', {class:'info'}, fmtDate(e.executedAt) + (cur ? '（表示中）' : ''),
+        h('small', {}, e.memberCount + '名 ／ ' + e.groups.length + 'グループ（' + e.groupSizes.join(' / ') + '）')),
+      h('button', {type:'button', class:'small', onclick:() => {
+        state.currentResult = e;
+        if (e.config) { state.groupConfig = Object.assign(defaultState().groupConfig, JSON.parse(JSON.stringify(e.config))); ensureSizes(); }
+        save(); renderConfig(); renderResult(); renderHistory();
+        $('#resultSection').scrollIntoView({behavior:'smooth', block:'start'});
+      }}, '表示・復元'),
+      h('button', {type:'button', class:'small danger', onclick:() => {
+        state.history = state.history.filter(x => x.id !== e.id);
+        save(); renderHistory();
+      }}, '削除')
+    ));
+  });
+  box.append(ul);
+  box.append(h('div', {class:'row'},
+    h('button', {type:'button', class:'small danger', onclick:() => {
+      if (confirm('履歴をすべて削除しますか？')){ state.history = []; save(); renderHistory(); }
+    }}, '履歴をすべて削除')
+  ));
+}
+
+/* ---------- 画像保存 (Canvas) ---------- */
+function exportImage(){
+  const r = state.currentResult;
+  if (!r) return;
+  const groups = r.groups.map((g, i) => ({name:g.name, members:g.members, color:groupColor(i)}));
+  if (r.unassigned && r.unassigned.length) groups.push({name:'未割当', members:r.unassigned, color:'#7b8194'});
+
+  const FONT = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif';
+  const cols = groups.length <= 2 ? groups.length : groups.length <= 6 ? 3 : 4;
+  const cardW = 320, gap = 24, padX = 40, headH = 54, rowH = 38, titleH = 112, bottom = 40;
+  const W = padX * 2 + cols * cardW + (cols - 1) * gap;
+  const rows = [];
+  for (let i = 0; i < groups.length; i += cols) rows.push(groups.slice(i, i + cols));
+  const rowHeights = rows.map(rw => Math.max(...rw.map(g => headH + 16 + Math.max(1, g.members.length) * rowH)));
+  const H = titleH + sum(rowHeights) + gap * (rows.length - 1) + bottom;
+  const scale = Math.min(2, 8000 / H, 8000 / W);
+
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const ctx = cv.getContext('2d');
+  ctx.scale(scale, scale);
+
+  const rr = (x, y, w, hh, rad) => {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + hh, rad);
+    ctx.arcTo(x + w, y + hh, x, y + hh, rad);
+    ctx.arcTo(x, y + hh, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  };
+  const fit = (text, maxW) => {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  };
+
+  ctx.fillStyle = '#f4f6fb'; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1f2433'; ctx.font = 'bold 34px ' + FONT;
+  ctx.fillText('グループ分け結果', padX, 46);
+  ctx.fillStyle = '#6b7285'; ctx.font = '20px ' + FONT;
+  ctx.fillText(fmtDate(r.executedAt) + '　' + r.memberCount + '名 / ' + r.groups.length + 'グループ', padX, 86);
+
+  let y = titleH;
+  rows.forEach((rw, ri) => {
+    rw.forEach((g, ci) => {
+      const x = padX + ci * (cardW + gap), ch = rowHeights[ri];
+      ctx.save();
+      ctx.shadowColor = 'rgba(30,40,80,.12)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#fff'; rr(x, y, cardW, ch, 14); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      rr(x, y, cardW, ch, 14); ctx.clip();
+      ctx.fillStyle = g.color; ctx.fillRect(x, y, cardW, headH);
+      ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 24px ' + FONT; ctx.textAlign = 'left';
+      ctx.fillText(g.name, x + 18, y + headH / 2);
+      ctx.font = '20px ' + FONT; ctx.textAlign = 'right';
+      ctx.fillText(g.members.length + '名', x + cardW - 18, y + headH / 2);
+      ctx.textAlign = 'left';
+      g.members.forEach((m, mi) => {
+        const ty = y + headH + 16 + mi * rowH + rowH / 2;
+        ctx.fillStyle = '#9aa2b8'; ctx.font = '16px ' + FONT;
+        ctx.fillText(String(mi + 1), x + 18, ty);
+        ctx.fillStyle = '#1f2433'; ctx.font = '24px ' + FONT;
+        ctx.fillText(fit(m, cardW - 80), x + 52, ty);
+      });
+    });
+    y += rowHeights[ri] + gap;
+  });
+
+  const d = new Date(r.executedAt), dd = isNaN(d) ? new Date() : d;
+  const name = 'groups_' + dd.getFullYear() + pad(dd.getMonth()+1) + pad(dd.getDate()) + '_' + pad(dd.getHours()) + pad(dd.getMinutes()) + pad(dd.getSeconds()) + '.png';
+  cv.toBlob(blob => {
+    if (!blob){ toast('画像の生成に失敗しました'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = h('a', {href:url, download:name});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(name + ' を保存しました');
+  }, 'image/png');
+}
+
+/* ---------- URL共有 ---------- */
+function b64u(bytes){
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64u(str){
+  const s = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+async function pipe(bytes, stream){
+  const w = stream.writable.getWriter();
+  w.write(bytes); w.close();
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+async function encodeShare(obj){
+  let bytes = new TextEncoder().encode(JSON.stringify(obj)), pre = 'p';
+  if (typeof CompressionStream !== 'undefined'){
+    try{ bytes = await pipe(bytes, new CompressionStream('deflate-raw')); pre = 'z'; }catch(e){}
+  }
+  return pre + b64u(bytes);
+}
+async function decodeShare(str){
+  let bytes = unb64u(str.slice(1));
+  if (str[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function copyShareUrl(){
+  const ds = state.dataset;
+  if (!ds.members.length){ toast('共有するデータセットがありません'); return; }
+  const c = state.groupConfig, r = state.currentResult;
+  const payload = {
+    v:1, m:ds.members,
+    c:{g:c.groupCount, mode:c.mode, u:c.uniformSize, s:c.groupSizes, l:c.leftover},
+    r: r ? {t:r.executedAt, g:r.groups.map(g => g.members), x:r.unassigned || []} : null
+  };
+  const url = location.origin + location.pathname + location.search + '#s=' + await encodeShare(payload);
+  try{
+    await navigator.clipboard.writeText(url);
+    toast('共有URLをコピーしました' + (url.length > 8000 ? '（URLが長いため一部環境で開けない場合があります）' : ''));
+  }catch(e){
+    window.prompt('このURLをコピーしてください', url);
+  }
+}
+async function applyShareFromHash(){
+  const m = location.hash.match(/^#s=([pz][A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  try{
+    const p = await decodeShare(m[1]);
+    const strs = a => Array.isArray(a) ? a.map(String) : [];
+    const members = strs(p.m).map(s => s.trim()).filter(Boolean);
+    if (!members.length) throw new Error('empty');
+    const cur = state.dataset.members;
+    if (cur.length && JSON.stringify(cur) !== JSON.stringify(members)){
+      if (!confirm('共有URLのデータセット（' + members.length + '名）で、現在のデータセットを置き換えますか？')){
+        history.replaceState(null, '', location.pathname + location.search);
+        return;
+      }
+    }
+    const d = new Date();
+    state.dataset = {id:'ds_' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()),
+      members, confirmed:true, updatedAt:localISO(d)};
+    const pc = p.c || {};
+    state.groupConfig = {
+      groupCount: clamp(parseInt(pc.g, 10) || 2, 1, MAX_GROUPS),
+      mode: ['auto', 'uniform', 'custom'].includes(pc.mode) ? pc.mode : 'auto',
+      uniformSize: clamp(parseInt(pc.u, 10) || 3, 1, 999),
+      groupSizes: Array.isArray(pc.s) ? pc.s.map(n => clamp(parseInt(n, 10) || 1, 1, 999)) : [],
+      leftover: pc.l === 'distribute' ? 'distribute' : 'unassigned'
+    };
+    ensureSizes();
+    if (p.r && Array.isArray(p.r.g)){
+      const groups = p.r.g.map((g, i) => ({name:'グループ ' + (i + 1), members:strs(g)}));
+      state.currentResult = {
+        id:'hist_shared_' + Date.now().toString(36),
+        executedAt:String(p.r.t || localISO(new Date())),
+        memberCount:members.length,
+        groupSizes:groups.map(g => g.members.length),
+        groups, unassigned:strs(p.r.x),
+        config:JSON.parse(JSON.stringify(state.groupConfig))
+      };
+    } else state.currentResult = null;
+    save();
+    toast('共有URLのデータセットを読み込みました（' + members.length + '名）');
+  }catch(e){
+    toast('共有URLを読み込めませんでした');
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+/* ---------- リセット ---------- */
+function doReset(){
+  const clearHist = $('#resetHist').checked;
+  const keepHist = state.history, dedupe = state.dedupe;
+  state = defaultState();
+  state.dedupe = dedupe;
+  if (!clearHist) state.history = keepHist;
+  save(); renderAll();
+  toast('リセットしました');
+}
+
+/* ---------- 描画 ---------- */
+function renderHeader(){
+  const ds = state.dataset, n = ds.members.length;
+  const st = $('#status');
+  st.replaceChildren();
+  if (!n) st.append('データセット：', h('b', {}, '未作成'));
+  else st.append('データセット：', h('b', {}, n + '名'), ds.confirmed ? '（確定済み）' : '（未確定）');
+}
+function renderAll(){
+  renderHeader(); renderMembers(); renderConfig(); renderResult(); renderHistory();
+}
+
+/* ---------- 初期化 ---------- */
+$('#dedupe').checked = state.dedupe;
+$('#dedupe').addEventListener('change', e => { state.dedupe = e.target.checked; save(); });
+$('#addBtn').addEventListener('click', addFromText);
+$('#bulk').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); addFromText(); } });
+$('#confirmBtn').addEventListener('click', confirmDataset);
+$('#clearMembers').addEventListener('click', () => {
+  if (!confirm('登録済みメンバーを全員削除しますか？')) return;
+  state.dataset.members = []; touchDataset(); save(); renderAll();
+});
+$('#shareBtn').addEventListener('click', copyShareUrl);
+$('#resetBtn').addEventListener('click', () => {
+  const dlg = $('#resetDlg');
+  if (dlg.showModal) dlg.showModal();
+  else if (confirm('データセットと現在の結果を初期化します。よろしいですか？')){ $('#resetHist').checked = confirm('履歴も削除しますか？'); doReset(); }
+});
+$('#resetCancel').addEventListener('click', () => $('#resetDlg').close());
+$('#resetOk').addEventListener('click', () => { $('#resetDlg').close(); doReset(); });
+
+applyShareFromHash().then(renderAll);
+})();
+</script>
+</body>
+</html>
